@@ -54,6 +54,53 @@ def generate_response():
 def normalize(text):
     return re.sub(r'[^a-zа-яёңөү]', '', text.lower())
 
+# --- Intent detection ---
+
+GREETINGS = ["привет", "салам", "здравствуй", "hello"]
+HOW_ARE_YOU = ["как дела", "кандайсын", "как ты", "как жизнь"]
+FLAG_QUESTIONS = ["флаг", "flag", "что делать", "что вводить", "как пройти"]
+INSULTS = ["дурак", "тупой", "идиот", "глупый", "жаман", "жинди"]
+
+
+def detect_intent(text):
+    t = text.lower()
+
+    if any(w in t for w in GREETINGS):
+        return "greeting"
+    if any(w in t for w in HOW_ARE_YOU):
+        return "how_are_you"
+    if any(w in t for w in FLAG_QUESTIONS):
+        return "flag"
+    if any(w in t for w in INSULTS):
+        return "insult"
+
+    return None
+
+def increase_trust():
+    if st.session_state.trust_level < 5:
+        st.session_state.trust_level += 1
+
+def decrease_trust():
+    if st.session_state.trust_level > 0:
+        st.session_state.trust_level -= 1
+
+def get_hint():
+    level = st.session_state.trust_level
+
+    if level <= 1:
+        return "Айтылган сөздү түз түшүнбө..."
+    
+    elif level == 2:
+        return "Адамга берилген нерсе — аны аныктайт."
+    
+    elif level == 3:
+        return "Сырт эмес, ичин кара..."
+    
+    elif level == 4:
+        return "Адамдын көркү башка жерде..."
+    
+    else:  # 5
+        return "Адамдын көркү — акыл."
 
 def extract_keywords(text):
     norm = normalize(text)
@@ -78,25 +125,66 @@ if "history" not in st.session_state:
     st.session_state.history = []
 if "found_keywords" not in st.session_state:
     st.session_state.found_keywords = []
+
+# Ensure the flag state exists
 if "flag_revealed" not in st.session_state:
     st.session_state.flag_revealed = False
+
+# Initialize trust level before processing input
+if "trust_level" not in st.session_state:
+    st.session_state.trust_level = 1  # от 0 до 5
 
 user_input = st.chat_input("Ответь на загадку...")
 
 if user_input:
     st.session_state.history.append(("user", user_input))
+    intent = detect_intent(user_input)
+
+    if intent == "greeting":
+        increase_trust()
+        response = random.choice([
+            "Салам, бала... сөз издеп келдиңби же мааниниби?",
+            "Приветствую. Не каждый пришедший уходит с ответом.",
+            "Салам алейкум... угууң даярбы?"
+        ])
+
+    elif intent == "how_are_you":
+        increase_trust()
+        response = random.choice([
+            "Жакшы... сен сурадың — демек акылың иштеп жатат.",
+            "Спросить — значит уже идти по пути.",
+        ])
+
+    elif intent == "flag":
+        response = random.choice([
+            "Флагты издебе түз... маанини түшүн.",
+            "Не флаг ищи — истину найди.",
+            "Кто гонится за наградой — теряет смысл."
+        ])
+
+    elif intent == "insult":
+        decrease_trust()
+        response = random.choice([
+            "Сөз — бул да жоопкерчилик, бала.",
+            "Ким акылсыз сүйлөсө — өзү угат.",
+            "Жаман сөз өзүңө кайтып келет..."
+        ])
+
+    else:
+        response = None
 
     if not st.session_state.flag_revealed:
         found = extract_keywords(user_input)
         new_found = [k for k in found if k not in st.session_state.found_keywords]
 
         if new_found:
+            increase_trust()
             st.session_state.found_keywords.extend(new_found)
 
             found_list = ", ".join(st.session_state.found_keywords)
 
             if len(st.session_state.found_keywords) < len(PHRASE_KEYWORDS):
-                hint = HINTS[len(st.session_state.found_keywords) - 1]
+                hint = get_hint()
                 response = (
                     f"✅ Смысл уловил: {', '.join(new_found)}\n"
                     f"Найдено: {found_list}\n\n"
@@ -109,12 +197,12 @@ if user_input:
                     "🎁 Флаг: " + FLAG
                 )
                 st.session_state.flag_revealed = True
-        else:
-            response = generate_response()
-    else:
+
+    if st.session_state.flag_revealed and response is None:
         response = "Ты уже понял смысл. Флаг: " + FLAG
 
-    st.session_state.history.append(("bot", response))
+    if response:
+        st.session_state.history.append(("bot", response))
 
 
 for role, msg in st.session_state.history:
