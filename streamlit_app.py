@@ -2,11 +2,42 @@ import streamlit as st
 import random
 import re
 
-# --- Hidden target ---
-FLAG = "actf{adamdynkorkuakyl}"
-PHRASE_KEYWORDS = ["adamdyn", "korku", "akyl"]
+def generate_response():
+    base = [
+        "Бала, тоо шамалындай сөз айтайын...",
+        "Слушай внимательно, не каждое слово говорится прямо...",
+        "Кыргыз айтат: түз сөз кээде жашырын болот...",
+    ]
+    return f"{random.choice(base)}\n\n🧩 {random.choice(RIDDLES)}"
 
-# --- Synonyms (RU + KG) ---
+
+def normalize(text):
+    return re.sub(r'[^a-zа-яёңөү]', '', text.lower())
+
+# --- Config from secrets or defaults ---
+FLAG = st.secrets.get("FLAG")
+PHRASE_KEYWORDS = st.secrets.get("PHRASE_KEYWORDS")
+
+HINTS = st.secrets.get("HINTS", [
+    "Тому, кому доверили землю, дали и выбор — имя его ты уже знаешь.",
+    "Не на лица смотрят… и не на имущество. Есть то, что украшает иначе.",
+    "В знамениях есть напоминание — но понимают их не все.",
+])
+
+RIDDLES = st.secrets.get("RIDDLES", [
+    "Кто ты, если тебе дан выбор между добром и злом?",
+    "Кого создали из того, по чему ты ходишь?",
+    "Что украшает человека, даже если он беден?",
+    "Что видно без глаз, но ощущается сразу?",
+    "Что не видно, но за него будет спрос?",
+    "Чем человек понимает знамения вокруг?",
+])
+
+GREETINGS = st.secrets.get("GREETINGS")
+HOW_ARE_YOU = st.secrets.get("HOW_ARE_YOU")
+FLAG_QUESTIONS = st.secrets.get("FLAG_QUESTIONS")
+INSULTS = st.secrets.get("INSULTS")
+
 KEYWORD_SYNONYMS = {
     "adamdyn": [
         "adam", "adamdyn",
@@ -24,43 +55,6 @@ KEYWORD_SYNONYMS = {
         "разум", "ум", "мудрость"
     ]
 }
-
-# --- Hints ---
-HINTS = [
-    "Тому, кому доверили землю, дали и выбор — имя его ты уже знаешь.",
-    "Не на лица смотрят… и не на имущество. Есть то, что украшает иначе.",
-    "В знамениях есть напоминание — но понимают их не все.",
-]
-
-# --- Riddles ---
-RIDDLES = [
-    "Кто ты, если тебе дан выбор между добром и злом?",
-    "Кого создали из того, по чему ты ходишь?",
-    "Что украшает человека, даже если он беден?",
-    "Что видно без глаз, но ощущается сразу?",
-    "Что не видно, но за него будет спрос?",
-    "Чем человек понимает знамения вокруг?",
-]
-
-def generate_response():
-    base = [
-        "Бала, тоо шамалындай сөз айтайын...",
-        "Слушай внимательно, не каждое слово говорится прямо...",
-        "Кыргыз айтат: түз сөз кээде жашырын болот...",
-    ]
-    return f"{random.choice(base)}\n\n🧩 {random.choice(RIDDLES)}"
-
-
-def normalize(text):
-    return re.sub(r'[^a-zа-яёңөү]', '', text.lower())
-
-# --- Intent detection ---
-
-GREETINGS = ["привет", "салам", "здравствуй", "hello"]
-HOW_ARE_YOU = ["как дела", "кандайсын", "как ты", "как жизнь"]
-FLAG_QUESTIONS = ["флаг", "flag", "что делать", "что вводить", "как пройти"]
-INSULTS = ["дурак", "тупой", "идиот", "глупый", "жаман", "жинди"]
-
 
 def detect_intent(text):
     t = text.lower()
