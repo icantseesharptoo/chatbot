@@ -18,43 +18,13 @@ def normalize(text):
 FLAG = st.secrets.get("FLAG")
 PHRASE_KEYWORDS = st.secrets.get("PHRASE_KEYWORDS")
 
-HINTS = st.secrets.get("HINTS", [
-    "Тому, кому доверили землю, дали и выбор — имя его ты уже знаешь.",
-    "Не на лица смотрят… и не на имущество. Есть то, что украшает иначе.",
-    "В знамениях есть напоминание — но понимают их не все.",
-])
-
-RIDDLES = st.secrets.get("RIDDLES", [
-    "Кто ты, если тебе дан выбор между добром и злом?",
-    "Кого создали из того, по чему ты ходишь?",
-    "Что украшает человека, даже если он беден?",
-    "Что видно без глаз, но ощущается сразу?",
-    "Что не видно, но за него будет спрос?",
-    "Чем человек понимает знамения вокруг?",
-])
-
+HINTS = st.secrets.get("HINTS")
+RIDDLES = st.secrets.get("RIDDLES")
 GREETINGS = st.secrets.get("GREETINGS")
 HOW_ARE_YOU = st.secrets.get("HOW_ARE_YOU")
 FLAG_QUESTIONS = st.secrets.get("FLAG_QUESTIONS")
 INSULTS = st.secrets.get("INSULTS")
-
-KEYWORD_SYNONYMS = {
-    "adamdyn": [
-        "adam", "adamdyn",
-        "адам", "адамдын",
-        "человек", "человека"
-    ],
-    "korku": [
-        "korku",
-        "көркү", "көрк", "корку",
-        "красота", "красивый"
-    ],
-    "akyl": [
-        "akyl",
-        "акыл",
-        "разум", "ум", "мудрость"
-    ]
-}
+KEYWORD_SYNONYMS = st.secrets.get("KEYWORD_SYNONYMS")
 
 def detect_intent(text):
     t = text.lower()
@@ -165,7 +135,7 @@ if user_input:
         ])
 
     else:
-        response = None
+        response = get_hint()
 
     if not st.session_state.flag_revealed:
         found = extract_keywords(user_input)

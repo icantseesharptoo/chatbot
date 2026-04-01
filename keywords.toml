@@ -1,0 +1,30 @@
+[keywords]
+
+[keywords.adamdyn]
+variants = [
+    "adam",
+    "adamdyn",
+    "адам",
+    "адамдын",
+    "человек",
+    "человека"
+]
+
+[keywords.korku]
+variants = [
+    "korku",
+    "көркү",
+    "көрк",
+    "корку",
+    "красота",
+    "красивый"
+]
+
+[keywords.akyl]
+variants = [
+    "akyl",
+    "акыл",
+    "разум",
+    "ум",
+    "мудрость"
+]
