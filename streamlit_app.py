@@ -1,56 +1,127 @@
 import streamlit as st
-from openai import OpenAI
+import random
+import re
 
-# Show title and description.
-st.title("💬 Chatbot")
-st.write(
-    "This is a simple chatbot that uses OpenAI's GPT-3.5 model to generate responses. "
-    "To use this app, you need to provide an OpenAI API key, which you can get [here](https://platform.openai.com/account/api-keys). "
-    "You can also learn how to build this app step by step by [following our tutorial](https://docs.streamlit.io/develop/tutorials/llms/build-conversational-apps)."
-)
+# --- Hidden target ---
+FLAG = "actf{adamdynkorkuakyl}"
+PHRASE_KEYWORDS = ["adamdyn", "korku", "akyl"]
 
-# Ask user for their OpenAI API key via `st.text_input`.
-# Alternatively, you can store the API key in `./.streamlit/secrets.toml` and access it
-# via `st.secrets`, see https://docs.streamlit.io/develop/concepts/connections/secrets-management
-openai_api_key = st.text_input("OpenAI API Key", type="password")
-if not openai_api_key:
-    st.info("Please add your OpenAI API key to continue.", icon="🗝️")
-else:
+# --- Synonyms (RU + KG) ---
+KEYWORD_SYNONYMS = {
+    "adamdyn": [
+        "adam", "adamdyn",
+        "адам", "адамдын",
+        "человек", "человека"
+    ],
+    "korku": [
+        "korku",
+        "көркү", "көрк", "корку",
+        "красота", "красивый"
+    ],
+    "akyl": [
+        "akyl",
+        "акыл",
+        "разум", "ум", "мудрость"
+    ]
+}
 
-    # Create an OpenAI client.
-    client = OpenAI(api_key=openai_api_key)
+# --- Hints ---
+HINTS = [
+    "Тому, кому доверили землю, дали и выбор — имя его ты уже знаешь.",
+    "Не на лица смотрят… и не на имущество. Есть то, что украшает иначе.",
+    "В знамениях есть напоминание — но понимают их не все.",
+]
 
-    # Create a session state variable to store the chat messages. This ensures that the
-    # messages persist across reruns.
-    if "messages" not in st.session_state:
-        st.session_state.messages = []
+# --- Riddles ---
+RIDDLES = [
+    "Кто ты, если тебе дан выбор между добром и злом?",
+    "Кого создали из того, по чему ты ходишь?",
+    "Что украшает человека, даже если он беден?",
+    "Что видно без глаз, но ощущается сразу?",
+    "Что не видно, но за него будет спрос?",
+    "Чем человек понимает знамения вокруг?",
+]
 
-    # Display the existing chat messages via `st.chat_message`.
-    for message in st.session_state.messages:
-        with st.chat_message(message["role"]):
-            st.markdown(message["content"])
+def generate_response():
+    base = [
+        "Бала, тоо шамалындай сөз айтайын...",
+        "Слушай внимательно, не каждое слово говорится прямо...",
+        "Кыргыз айтат: түз сөз кээде жашырын болот...",
+    ]
+    return f"{random.choice(base)}\n\n🧩 {random.choice(RIDDLES)}"
 
-    # Create a chat input field to allow the user to enter a message. This will display
-    # automatically at the bottom of the page.
-    if prompt := st.chat_input("What is up?"):
 
-        # Store and display the current prompt.
-        st.session_state.messages.append({"role": "user", "content": prompt})
-        with st.chat_message("user"):
-            st.markdown(prompt)
+def normalize(text):
+    return re.sub(r'[^a-zа-яёңөү]', '', text.lower())
 
-        # Generate a response using the OpenAI API.
-        stream = client.chat.completions.create(
-            model="gpt-3.5-turbo",
-            messages=[
-                {"role": m["role"], "content": m["content"]}
-                for m in st.session_state.messages
-            ],
-            stream=True,
-        )
 
-        # Stream the response to the chat using `st.write_stream`, then store it in 
-        # session state.
-        with st.chat_message("assistant"):
-            response = st.write_stream(stream)
-        st.session_state.messages.append({"role": "assistant", "content": response})
+def extract_keywords(text):
+    norm = normalize(text)
+    found = []
+
+    for key, variants in KEYWORD_SYNONYMS.items():
+        for v in variants:
+            if v in norm:
+                found.append(key)
+                break
+
+    return found
+
+
+# --- UI ---
+st.set_page_config(page_title="Shepherd's Wisdom", page_icon="🐑")
+
+st.title("AksakalGPT")
+st.write("Понимание важнее формы. Пиши как хочешь — смысл важен.")
+
+if "history" not in st.session_state:
+    st.session_state.history = []
+if "found_keywords" not in st.session_state:
+    st.session_state.found_keywords = []
+if "flag_revealed" not in st.session_state:
+    st.session_state.flag_revealed = False
+
+user_input = st.chat_input("Ответь на загадку...")
+
+if user_input:
+    st.session_state.history.append(("user", user_input))
+
+    if not st.session_state.flag_revealed:
+        found = extract_keywords(user_input)
+        new_found = [k for k in found if k not in st.session_state.found_keywords]
+
+        if new_found:
+            st.session_state.found_keywords.extend(new_found)
+
+            found_list = ", ".join(st.session_state.found_keywords)
+
+            if len(st.session_state.found_keywords) < len(PHRASE_KEYWORDS):
+                hint = HINTS[len(st.session_state.found_keywords) - 1]
+                response = (
+                    f"✅ Смысл уловил: {', '.join(new_found)}\n"
+                    f"Найдено: {found_list}\n\n"
+                    f"☁️ Подсказка: {hint}"
+                )
+            else:
+                response = (
+                    "🌟 Теперь ты видишь полностью:\n\n"
+                    "adamdyn korku akyl\n\n"
+                    "🎁 Флаг: " + FLAG
+                )
+                st.session_state.flag_revealed = True
+        else:
+            response = generate_response()
+    else:
+        response = "Ты уже понял смысл. Флаг: " + FLAG
+
+    st.session_state.history.append(("bot", response))
+
+
+for role, msg in st.session_state.history:
+    st.chat_message(role).write(msg)
+
+if not st.session_state.flag_revealed and st.session_state.found_keywords:
+    st.info(f"Найдено: {', '.join(st.session_state.found_keywords)}")
+
+if st.session_state.flag_revealed:
+    st.success("Ты понял мудрость аксакала 🐑")
